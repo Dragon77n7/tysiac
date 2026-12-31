@@ -1,0 +1,13 @@
+// node symulacja.cjs ziarno sekundy – te same rozdania gra bot albo prosty gracz; mierzy wygrane kontrakty i trafność podawanych szans
+const T = require('../silnik.js'); let z0 = +process.argv[2] || 1; T.los.r = () => { z0 = (z0 + 0x6D2B79F5) | 0; let t = Math.imul(z0 ^ z0 >>> 15, 1 | z0); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const Z = T.ZAS, KON = Date.now() + (+process.argv[3] || 50) * 1000, M = +process.argv[4] || 24;
+// kto: 'b' bot, 'o' na oko; zwraca punkty graczy
+function partia(h, dek, kontrakt, kto, dal) { const g = []; h = [...h]; const reka = [...h]; const st = () => { const r = { reka: h[0], dek, kontrakt, wiem: [0, 0, 0], graja: g }; return T.stan({ ...r, reka: reka[0] }); };
+  for (;;) { const s = st(); if (s.koniec) return s.pkt; const p = s.kto; let c; const w = T.lista(T.wolno(h[p], s.stol, s.at)); if (w.length === 1) c = w[0]; else if (kto[p] === 'o') c = T.naOko(h[p], s.stol, s.at, dek, p, Z); else { // obrót stołu tak, żeby p był „mną”
+        const ob = (q) => (q - p + 3) % 3, wiem = [0, 0, 0]; if (p === dek) { wiem[ob(dal[0][0])] |= 1 << dal[0][1]; wiem[ob(dal[1][0])] |= 1 << dal[1][1]; } const r = { reka: reka[p], dek: ob(dek), kontrakt, wiem, graja: g.map((x) => ({ ...x, p: ob(x.p) })) }; c = T.doradz(r, { ms: 1e9, max: M }).ruchy[0].c; }
+    const f = c % 6, k = c / 6 | 0, m = !s.stol.length && (f === 2 || f === 3) && !!(h[p] >> (k * 6 + 5 - f) & 1); h[p] &= ~(1 << c); g.push({ p, c, m }); } }
+const W = {}, dod = (k, x) => { (W[k] ??= []).push(x); }, KAL = Array.from({ length: 10 }, () => [0, 0]);
+while (Date.now() < KON) { const q = T.tasuj([...Array(24).keys()]), m7 = T.maska(q.slice(0, 7)), li = T.licytuj(m7, { ms: 0, max: 24 }); if (!li.do) { dod('pas', 1); continue; } dod('pas', 0);
+  const m10 = m7 | T.maska(q.slice(7, 10)), o = T.oddaj(m10, 100, { ms: 0, max: 24, ilePar: 5 }), b = o.op[0], h = [m10 & ~(1 << b.l) & ~(1 << b.p), T.maska(q.slice(10, 17)) | 1 << b.l, T.maska(q.slice(17)) | 1 << b.p], dal = [[1, b.l], [2, b.p]], K = b.k; const s10 = Math.min(9, b.sz * 10 | 0);
+  const r = {}; for (const kto of ['boo', 'ooo', 'obb', 'bbb']) { const p = partia(h, 0, K, kto, dal); r[kto] = p; dod(kto + ' wygrane', p[0] >= K ? 1 : 0); dod(kto + ' wynik', p[0] >= K ? K : -K); dod(kto + ' obrona', p[1] + p[2]); } dod('kontrakt', K); dod('szansa licytacji', li.t.find((x) => x.k === li.do).sz); dod('licytacja trafiona bbb', r.bbb[0] >= li.do ? 1 : 0); dod('różnica pkt bbb−liczone', r.bbb[0] - b.sr); KAL[s10][0]++; KAL[s10][1] += r.bbb[0] >= K; }
+console.log(JSON.stringify({ W: Object.fromEntries(Object.entries(W).map(([k, v]) => [k, [v.length, v.reduce((a, x) => a + x, 0)]])), KAL }));

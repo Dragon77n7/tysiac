@@ -1,0 +1,1 @@
+const fs = require('fs'), K = __dirname + '/..'; fs.writeFileSync(K + '/index.html', fs.readFileSync(K + '/strona.html', 'utf8').replace('/*SILNIK*/', () => fs.readFileSync(K + '/silnik.js', 'utf8'))); console.log('index.html gotowy');
