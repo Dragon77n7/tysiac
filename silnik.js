@@ -110,6 +110,17 @@ const TYS = (() => {
   function ocenLic(m7, v, prog = 12) {
     const meld = maMeld(m7), t2 = []; let do_ = 0; for (let k = 100; k <= (meld ? 400 : 120); k += 10) { const sz = szansa(v, k), ev = k * (2 * sz - 1); t2.push({ k, sz, ev }); if (ev >= prog) do_ = k; if (sz < 0.05) break; } return { do: do_, t: t2, n: v.length, v, meld, sr: v.reduce((a, x) => a + x, 0) / v.length };
   }
-  return { PKT, MELD, WSZ, KOL, ZAS, POPR, ile, lista, maska, pkt, wolno, bije, rozwiaz, stan, swiat, sila, naOko, dogrywka, doradz, ocen, oddaj, ocenOddaj, licytuj, ocenLic, maMeld, los, tasuj, wezly: () => wezly };
+  /** Czy wychodząc biorę wszystkie pozostałe lewy przy KAŻDYM układzie cudzych kart? Zwraca { kol – kolejność wyjść, pkt – ile jeszcze dostanę } albo null.
+   * W każdym kolorze liczy, ile kart może mieć najwyżej jeden przeciwnik: każde moje wyjście w ten kolor zabiera mu jedną (musi dołożyć). */
+  function pewne(s, z = ZAS) {
+    if (s.koniec || s.kto || s.stol.length || !s.h0) return null; const obce = WSZ & ~s.h0 & ~s.bylo, mam = [0, 1, 2, 3].map((k) => ile(s.h0 & KOL(k))), ich = [0, 1, 2, 3].map((k) => ile(obce & KOL(k))), M = new Map();
+    const zost = (r, k) => Math.max(0, ich[k] - mam[k] + ile(r & KOL(k)));
+    const szuk = (r, at) => { if (!r) return { m: 0, kol: [] }; const kl = r + '/' + at; if (M.has(kl)) return M.get(kl); let w = null;
+      for (const c of lista(r).reverse()) { const k = c / 6 | 0, f = c % 6, meld = (f === 2 || f === 3) && r >> (k * 6 + 5 - f) & 1 && (z.pierwszy || s.bylo || r !== s.h0), a = meld ? k : at;
+        if (obce & wyzsze(c) && zost(r, k) || a >= 0 && a !== k && zost(r, a)) continue; const d = szuk(r & ~(1 << c), a), m = d && d.m + (meld ? MELD[k] : 0); if (d && (!w || m > w.m)) w = { m, kol: [c, ...d.kol] }; }
+      M.set(kl, w); return w; };
+    const w = szuk(s.h0, s.at); return w && { kol: w.kol, pkt: w.m + pkt(s.h0 | obce) };
+  }
+  return { pewne, PKT, MELD, WSZ, KOL, ZAS, POPR, ile, lista, maska, pkt, wolno, bije, rozwiaz, stan, swiat, sila, naOko, dogrywka, doradz, ocen, oddaj, ocenOddaj, licytuj, ocenLic, maMeld, los, tasuj, wezly: () => wezly };
 })();
 if (typeof module !== 'undefined') module.exports = TYS;
